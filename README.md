@@ -25,3 +25,10 @@ python3 s7_anchor_build.py
 
 ## Data / deps
 Datasets, `runs/`, adapters/checkpoints and jsonl outputs are excluded; regenerate via the scripts/config (configs point to `runs/*.jsonl`, produced by calib/step7/realcanary runs). Deps: `pip install -r requirements.txt` (see also `phase_b_sleep.py` / `sponge_idle_loop.py` for optional bench imports).
+
+## Model — Modular Cortical SNN (`model/`)
+- Entry file: `model/grow6_cortical.py` (unified flagship: 2 vertical stages × 4 parallel event blocks = 8 cortical micro-columns).
+- Blocks: event-driven sparse routing, self-excluding lateral inhibition, ~25% homeostatic duty-cycle, SEW-ResNet readout highway, sibling block spawning, HOPGATE/ATAN surrogate.
+- `model/core.py`: shared local module (`ATan` surrogate, LIF/Lin helpers), only transitive local import.
+- Run: `cd model && python3 grow6_cortical.py [STEPS]` (env knobs: N, STAGES, BLOCKS, SEED, THR, TRAIN_COST; defaults 200 steps).
+- Needs `data/shakespeare.txt` relative to cwd (dataset not included); deps: torch (`requirements.txt`).
