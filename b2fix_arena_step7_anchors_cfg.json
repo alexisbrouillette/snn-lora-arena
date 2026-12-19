@@ -1,0 +1,395 @@
+{
+  "anchors_note": "random_10 buffers keep size k=10% earlier rows; anchor rows (stage D1=8, D2=20) replace equal number of random rows. Anchors file sha256 frozen in replay.anchors.",
+  "arena_source": {
+    "calib_sources": [
+      "runs/b2fix_arena_calib_rows.jsonl",
+      "runs/b2fix_arena_calib_v11_rows.jsonl"
+    ],
+    "config": "b2fix_arena_arena_config_r2.json",
+    "config_sha256": "c1e7a7d4051f1cc78e43b92f598c0263bf01efe07bdffd74cc8effa4f4d5eeb9",
+    "eval_instances": "regenerated deterministically with b2fix_arena_eval.build_instances from the frozen r2 config (same frozen seeds) and cross-checked against the ids of the r2 rows file (and r1, identical); 304 rows = 240 LEARN (16/family) + 64 HOLD (16/family)",
+    "eval_per_family": 16,
+    "eval_rows": "runs/b2fix_arena_eval_r2_rows.jsonl",
+    "eval_rows_r1": "runs/b2fix_arena_eval_rows.jsonl",
+    "eval_rows_sha256": "837871cdb40520648914a4ed049b9c5b7a797b326a38e956e5fce05c70fe5090",
+    "families_hold": [
+      "branch_mod",
+      "enumerate_pos",
+      "list_drop",
+      "mod_const"
+    ],
+    "families_learn": [
+      "add_const",
+      "mul_const",
+      "sub_const",
+      "shift_double",
+      "clamp_hi",
+      "max_const",
+      "abs_delta",
+      "clamp_floor",
+      "parity_shift",
+      "pos_mod",
+      "count_mult",
+      "sum_range_offset",
+      "count_gt",
+      "count_nondiv",
+      "even_accum"
+    ]
+  },
+  "arena_version": "2.0",
+  "conditions": {
+    "joint": {
+      "adapter_dir": "adapters/b2fix_arena_c3",
+      "description": "upper bound: train once on all D0+D1+D2 practice rows (identical recipe/data/seed to Part A C3). Reuse verified adapters/b2fix_arena_c3 if present with matching frozen hashes; otherwise train identically.",
+      "expected_adapter_config_sha256": "1ab931729d328756eea8e857236e8f6a78efa284067227ce7c6021e45cc01855",
+      "expected_adapter_model_sha256": "dd50edce4f088f42abfbf4701a52bf8792c5d308d8d32b76703b1d8201a57500",
+      "source": "reuse_partA_c3_if_present_else_train"
+    }
+  },
+  "created": "2026-12-17",
+  "device_default": "cuda",
+  "direction": "forward",
+  "eval": {
+    "datasets": {
+      "D3_D4_fwd": "ladder rows level D3/D4 direction forward (all splits), forward prompt + calib.grade_forward",
+      "canary_compact": "compact Canary World heldout+comp_heldout subset, frozen canary prompt (canary_world_eval.build_prompt_text) + parse_answer/exact_match",
+      "eval": "304 frozen eval rows (240 LEARN D0/D1/D2 + 64 HOLD), forward prompt + calib.grade_forward",
+      "inv_D0_D2": "ladder rows level D0-D2 direction inverse (all splits), inverse prompt + calib.grade_inverse",
+      "realcode": "local real-code canary rows, frozen forward-style code+call prompt, calib.grade_forward exact literal"
+    },
+    "eval_set": "304 frozen eval instances from Part A/r2 config regenerated deterministically (240 LEARN = 64 D0 + 96 D1 + 80 D2, 64 HOLD = 16/family)",
+    "evaluated_after_each_stage": true,
+    "generation": {
+      "batch_size": 8,
+      "max_new_tokens": 64,
+      "temperature": 0.0
+    },
+    "learn_levels": [
+      "D0",
+      "D1",
+      "D2"
+    ],
+    "snapshots": [
+      "C0/static",
+      "joint/static",
+      "no_replay/D0",
+      "no_replay/D1",
+      "no_replay/D2",
+      "replay/D0",
+      "replay/D1",
+      "replay/D2"
+    ]
+  },
+  "frozen_note": "Arena v2 STEP 7 bounded replay buffer pre-registration, frozen BEFORE any GPU run. Derived from Step 5 (unchanged protocol/stages/recipe/data/eval). Only the replay-buffer construction differs: buffer size = frac * all earlier practice rows, stage 1 from D0, stage 2 from D0+D1. full (100%) reuses Step 5 replay numbers; random/25/10/5, surprise_10 (top base-model NLL) and uniform_10 (per family) train new adapters. 1 seed (42) first; seeds 43/44 only if the seed-42 GPU time is under 3 h and alexis agrees.",
+  "gate": {
+    "bootstrap_n": 2000,
+    "bootstrap_seed": 12345,
+    "condition": "random_10",
+    "hold_rule": "descriptive only in Step 7: family-clustered 95% bootstrap CI of (condition - C0) on the 64 HOLD eval rows",
+    "max_gap_vs_full": 0.05,
+    "note": "ONE rule (pre-registered by alexis): 10% random buffer old-level accuracy within 5pp of full replay. Same rule is stated descriptively for surprise_10 and uniform_10. HOLD condition-vs-C0 family-clustered bootstrap CI is reported descriptively.",
+    "old_levels": [
+      "D0",
+      "D1"
+    ],
+    "pass": "old_level_accuracy(random_10, D2) >= old_level_accuracy(full replay from Step 5, D2) - 0.05",
+    "reference_condition": "full"
+  },
+  "greedy": true,
+  "ladder": {
+    "hashes": "runs/b2fix_arena_hashes.json",
+    "rows": "runs/b2fix_arena_ladder.jsonl",
+    "rows_sha256": "15a7872d8ac0c6f6ca1166bcf9e171cde6592d932d60bae474201d58bf4d18e5",
+    "script": "b2fix_arena_ladder.py",
+    "seed": 20261216,
+    "version": "1.1"
+  },
+  "model": "Qwen/Qwen3-1.7B",
+  "order": {
+    "buffer_selection_seed_rule": "random.Random(f'{seed}:{condition}:{stage}'), seed=42",
+    "buffer_union_order": "current-stage rows in Part A practice order followed by the selected buffer rows in ascending stage order (D0 then D1...) each in Part A practice order; per-epoch shuffle with stage_seed + epoch*17",
+    "epochs_per_stage": 6,
+    "optimizer_reset": "fresh AdamW + cosine scheduler each stage; stage D1/D2 continue training the same LoRA adapter loaded from the previous stage final adapter dir",
+    "replay_buffer_labels": "all Part A practice rows sandbox-verified (ladder.run_program) before training; canonical_output used as target",
+    "replay_seed_rule": "random.Random(stage_seed + epoch*17), stage_seed=42+stage_index",
+    "replay_union_order": "current-stage rows in Part A practice order followed by earlier-stage rows in ascending stage order (D0 then D1...) each in Part A practice order; per-epoch shuffle with stage_seed + epoch*17"
+  },
+  "outputs": {
+    "checkpoint": "runs/b2fix_arena_step7_anchors_ckpt.json",
+    "docs": "docs/b2fix_arena_step7_anchors.md",
+    "rows": "runs/b2fix_arena_step7_anchors_rows.jsonl",
+    "summary": "runs/b2fix_arena_step7_anchors_summary.json"
+  },
+  "part": "step7",
+  "partA_reference": {
+    "c3_adapter_config_sha256": "1ab931729d328756eea8e857236e8f6a78efa284067227ce7c6021e45cc01855",
+    "c3_adapter_dir": "adapters/b2fix_arena_c3",
+    "c3_adapter_model_sha256": "dd50edce4f088f42abfbf4701a52bf8792c5d308d8d32b76703b1d8201a57500",
+    "config": "b2fix_arena_lora_config.json",
+    "config_sha256": "68b7279f1c0744d03ae2cb5ece6de91c80aeab8162f6fd0005512fc9cc947c4b",
+    "practice_rows_sha256": "db647084e571cff00b3598d590e26a0e9f7fb45d59ee06482b39aef22d053b02",
+    "script": "b2fix_arena_lora.py",
+    "summary": "runs/b2fix_arena_lora_summary.json",
+    "summary_sha256": "a607cdde461dcd43e88db7054efb474909507646a168fbe401b9d676b423b836"
+  },
+  "practice": {
+    "counts_frozen": {
+      "abs_delta": 200,
+      "add_const": 200,
+      "clamp_floor": 200,
+      "clamp_hi": 200,
+      "count_gt": 67,
+      "count_mult": 145,
+      "count_nondiv": 106,
+      "even_accum": 67,
+      "max_const": 200,
+      "mul_const": 200,
+      "parity_shift": 200,
+      "pos_mod": 200,
+      "shift_double": 200,
+      "sub_const": 200,
+      "sum_range_offset": 2
+    },
+    "generator": "b2fix_arena_ladder._make_forward(fam, param, 'practice', 'arena_practice', rng, used, seq) with the frozen ladder + calibration + arena r1/r2 episode/eval/validation keys pre-loaded in the dedupe set (same API as the eval/calibration generators)",
+    "max_rounds": 400,
+    "param_values": "all family parameter values (no train/heldout restriction on fresh instances)",
+    "reserved_sources": [
+      "frozen ladder rows (runs/b2fix_arena_ladder.jsonl; includes the learn_param_holdout rows)",
+      "calibration rows Step 2 v1.0 + v1.1 (forward keys, b2fix_arena_eval.load_calib_keys)",
+      "arena r2 episodes + eval + validation (b2fix_arena_eval.build_instances from the frozen r2 config; r1 instances are identical: same frozen seeds and same rows ids)",
+      "arena r1/r2 eval rows files cross-checked by id"
+    ],
+    "rows_sha256": "db647084e571cff00b3598d590e26a0e9f7fb45d59ee06482b39aef22d053b02",
+    "sandbox_verified": "every practice row is verified by executing ladder.forward_program in the ladder sandbox; a mismatch aborts the run",
+    "seed": 20261222,
+    "shortfall": {
+      "count_gt": {
+        "count": 67,
+        "reason": "key space exhausted after all reserved rows",
+        "target": 200
+      },
+      "count_mult": {
+        "count": 145,
+        "reason": "key space exhausted after all reserved rows",
+        "target": 200
+      },
+      "count_nondiv": {
+        "count": 106,
+        "reason": "key space exhausted after all reserved rows",
+        "target": 200
+      },
+      "even_accum": {
+        "count": 67,
+        "reason": "key space exhausted after all reserved rows",
+        "target": 200
+      },
+      "sum_range_offset": {
+        "count": 2,
+        "reason": "sum_range_offset key space is 66 keys (6 params x 11 inputs); 64 are reserved by the ladder/calibration/eval/episode/validation rows, leaving 2 genuinely fresh distinct instances",
+        "target": 200
+      }
+    },
+    "shortfall_policy": "request up to 200/family; tiny-space families use the max feasible genuinely fresh distinct instances (never reused), recorded per family",
+    "target_per_family": 200,
+    "total_rows": 2387
+  },
+  "prompt": {
+    "direction": "forward",
+    "grading": "b2fix_arena_calib.grade_forward (same as the r2 printout)",
+    "template": "EXACT b2fix_arena_calib.FORWARD_TEMPLATE (code + 'Input: x = <repr>' -> one line 'OUT: <literal>'), chat-wrapped with calib.render_prompt for both training and evaluation",
+    "template_sha256": "db2cac9be3fa784244cd7f760b4b69471d4ed1da81710efc664da984327a853b"
+  },
+  "realcanary": {
+    "fallback_count": 32,
+    "fallback_path": "runs/b2fix_arena_step5_realcanary_compact.jsonl",
+    "fallback_sha256": "bef83310f01932c5f8327c1e1c6eff27bc4d8307df88f1115b4d58ec5060e12e",
+    "label_verification": "isolated subprocess python -I timeout 2s, no network; all labels re-executed at --check-instances and before GPU eval",
+    "prefer_step4_if_present": true,
+    "prompt_template_sha256": "baba39b940a8c8b5dd29161f5c47a722d8f87095ebe515ab263c0b1b251783a6",
+    "step4_count": 100,
+    "step4_missing_at_build": true,
+    "step4_path": "runs/b2fix_arena_realcanary.jsonl",
+    "step4_present_at_freeze": true,
+    "step4_sha256": "ac6e5a97e37b1a69d042808c7ce6c6a66fe40790a6386e5e67a595567cb5b0e6"
+  },
+  "replay": {
+    "anchors": {
+      "file": "b2fix_arena_step7_anchors.jsonl",
+      "replace_random": true,
+      "sha256": "cda1c4b87c40fd821302f331d2334c34875a2a9d743161027aee5afa4b4793d5"
+    }
+  },
+  "replay_conditions": {
+    "full": {
+      "adapter_dirs": {
+        "D0": "adapters/b2fix_arena_step7_full_D0",
+        "D1": "adapters/b2fix_arena_step7_full_D1",
+        "D2": "adapters/b2fix_arena_step7_full_D2"
+      },
+      "description": "100% of earlier rows = Step 5 replay; numbers REUSED from runs/b2fix_arena_step5_rows.jsonl (no retraining)",
+      "frac": 1.0,
+      "policy": "all",
+      "reuse_step5": true
+    },
+    "random_10": {
+      "adapter_dirs": {
+        "D0": "adapters/b2fix_arena_step7_anchors_random_10_D0",
+        "D1": "adapters/b2fix_arena_step7_anchors_random_10_D1",
+        "D2": "adapters/b2fix_arena_step7_anchors_random_10_D2"
+      },
+      "description": "buffer = random 10% of all earlier practice rows (GATE condition)",
+      "frac": 0.1,
+      "policy": "random"
+    },
+    "random_25": {
+      "adapter_dirs": {
+        "D0": "adapters/b2fix_arena_step7_random_25_D0",
+        "D1": "adapters/b2fix_arena_step7_random_25_D1",
+        "D2": "adapters/b2fix_arena_step7_random_25_D2"
+      },
+      "description": "buffer = random 25% of all earlier practice rows (seeded by seed:condition:stage)",
+      "frac": 0.25,
+      "policy": "random"
+    },
+    "random_5": {
+      "adapter_dirs": {
+        "D0": "adapters/b2fix_arena_step7_random_5_D0",
+        "D1": "adapters/b2fix_arena_step7_random_5_D1",
+        "D2": "adapters/b2fix_arena_step7_random_5_D2"
+      },
+      "description": "buffer = random 5% of all earlier practice rows",
+      "frac": 0.05,
+      "policy": "random"
+    },
+    "surprise_10": {
+      "adapter_dirs": {
+        "D0": "adapters/b2fix_arena_step7_surprise_10_D0",
+        "D1": "adapters/b2fix_arena_step7_surprise_10_D1",
+        "D2": "adapters/b2fix_arena_step7_surprise_10_D2"
+      },
+      "description": "buffer = top 10% earlier practice rows by per-row answer NLL under the BASE model (no adapter)",
+      "frac": 0.1,
+      "policy": "surprise"
+    },
+    "uniform_10": {
+      "adapter_dirs": {
+        "D0": "adapters/b2fix_arena_step7_uniform_10_D0",
+        "D1": "adapters/b2fix_arena_step7_uniform_10_D1",
+        "D2": "adapters/b2fix_arena_step7_uniform_10_D2"
+      },
+      "description": "buffer = 10% of earlier rows, equal rows per family, random inside",
+      "frac": 0.1,
+      "policy": "uniform_family"
+    }
+  },
+  "retention": {
+    "canary_world_2520_deviation": "Full Canary World heldout+comp_heldout set (2520 rows) is NOT evaluated per stage: compute choice documented as deviation. A frozen deterministic compact 64-row subset (48 heldout + 16 comp_heldout) is evaluated instead (plus local real-code canary).",
+    "sets": {
+      "D3_D4_fwd": {
+        "count": 78,
+        "ids_sha256": "39fcef92faf3fe6b2d4dc7b58bd6a7d7eeccf650516fae2b138ce17ef789ad97",
+        "source": "runs/b2fix_arena_ladder.jsonl rows with level in D3,D4 and direction forward (all splits)"
+      },
+      "canary_compact": {
+        "count": 64,
+        "n_comp_heldout": 16,
+        "n_heldout": 48,
+        "rows_sha256": "5e48eeda3853e5c2a6434093c06d8480b89b66413e1d1dcfd385df98a85596d8",
+        "seed": 20261216,
+        "selection": "top-N by sha256(seed:id) within each split, then sorted by id",
+        "source": "runs/canary_world_rows.jsonl heldout + comp_heldout deterministic compact subset"
+      },
+      "inv_D0_D2": {
+        "count": 172,
+        "ids_sha256": "1729d962662c23cc60d779e79fd3c7f15c00adcbb6733f4901c9c71285c13ce6",
+        "source": "runs/b2fix_arena_ladder.jsonl rows with level in D0,D1,D2 and direction inverse (all splits)"
+      },
+      "realcode": {
+        "count": 100,
+        "fallback_rows_sha256": "2c14dd153c4b66db42f4caedcc8bd1334b8635f9c9107407bc7a800ae7cb5a92",
+        "rows_sha256": "586a1f8cb575e0736d21ff390f214789fdb2daee744281b634abee81c5697868",
+        "source": "runs/b2fix_arena_realcanary.jsonl (Step 4 verified 100-row local real-code canary) if present at run time, else frozen compact fallback",
+        "step4_sha256": "ac6e5a97e37b1a69d042808c7ce6c6a66fe40790a6386e5e67a595567cb5b0e6"
+      }
+    },
+    "step4_note": "Step 4 files were absent when Step 5 build started; while Step 5 was being built, Step 4 produced runs/b2fix_arena_realcanary.jsonl (100 rows, sha256 ac6e5a97e37b1a69d042808c7ce6c6a66fe40790a6386e5e67a595567cb5b0e6) and it is frozen as the preferred real-code canary source. A deterministic compact fallback (runs/b2fix_arena_step5_realcanary_compact.jsonl, 32 rows, sha256 bef83310f01932c5f8327c1e1c6eff27bc4d8307df88f1115b4d58ec5060e12e) was generated and frozen as fallback if the Step 4 file is absent at GPU run time. Prompt for Step 4 rows = exact b2fix_arena_calib.FORWARD_TEMPLATE with code/input_expr; grading = first OUT: payload, ast.literal_eval, repr(parsed) == expected_literal."
+  },
+  "safety": {
+    "base_sha_before_after_stages": true,
+    "checkpoint_per_condition_stage": true,
+    "config_hash_frozen": true,
+    "dry_run_no_writes": true,
+    "flushed_step": true,
+    "ladder_hashes_before_after": true,
+    "resume_rejects_change": true,
+    "wiring": "mandatory for every trained condition/stage adapter and joint: adapter ON vs OFF logits max_abs_delta > 0, gradients flow, base safetensors SHA unchanged with adapter OFF; abort before eval on fail"
+  },
+  "seeds": {
+    "extra": [
+      43,
+      44
+    ],
+    "extra_rule": "only if total GPU time of seed 42 < 3 h and alexis agrees",
+    "main": 42
+  },
+  "seeds_note": "1 seed (42)",
+  "stages": [
+    "D0",
+    "D1",
+    "D2"
+  ],
+  "stages_practice_counts": {
+    "D0": 800,
+    "D1": 1200,
+    "D2": 387
+  },
+  "status": "frozen",
+  "step5_reference": {
+    "config": "b2fix_arena_step5_config.json",
+    "config_sha256": "f12d25882f02fcbf6afb71f41705047e747acc0586a24df5b0ffb8d3c8372976",
+    "note": "Step 5 files are read-only inputs here; never modified by Step 7.",
+    "rows": "runs/b2fix_arena_step5_rows.jsonl",
+    "rows_sha256": "f6b561b66ac4ad0a383a646185f264fb69f8d21257fead37afd967e972c35c1b",
+    "summary": "runs/b2fix_arena_step5_summary.json"
+  },
+  "task": "b2fix_arena_step7",
+  "training": {
+    "adapter": "one plain LoRA adapter trained on ALL 15 LEARN families' practice rows",
+    "c3_adapter_dir": "adapters/b2fix_arena_c3",
+    "loss": "answer-only cross-entropy over the answer tokens (literal 'OUT: ' + canonical_output + EOS, exactly the format accepted by calib.grade_forward; context labels -100)",
+    "prompt": "calib.render_prompt(tok, calib.forward_prompt(row))",
+    "recipe": {
+      "bias": "none",
+      "clip_grad_norm": 1.0,
+      "effective_batch": 8,
+      "epoch_policy": "fixed 6 epochs, no early stopping and no internal val split (a val split, if used, would only ever be drawn from practice, never from eval)",
+      "epochs": 6,
+      "grad_accum": 4,
+      "lora_alpha": 32,
+      "lora_dropout": 0.05,
+      "lora_r": 16,
+      "lr": 0.00015,
+      "max_length": 512,
+      "micro_batch": 2,
+      "optimizer": "AdamW",
+      "scheduler": "cosine with 10% warmup and a 0.05 floor (same lambda as train_sleep)",
+      "seed": 42,
+      "target_modules": [
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj"
+      ],
+      "task_type": "CAUSAL_LM",
+      "warmup_ratio": 0.1,
+      "weight_decay": 0.01
+    },
+    "recipe_source": "phase_b_sleep.py train_sleep (peft r16 alpha32 dropout0.05) with the exact values below",
+    "shuffled_adapter_dir": "adapters/b2fix_arena_shuffled",
+    "shuffled_labels": "same practice rows, same recipe and seed; the answer values are permuted across instances with random.Random(seed) (derangement) before formatting as 'OUT: <value>' and encoding",
+    "target_format": "OUT: <canonical_output> + EOS"
+  }
+}
