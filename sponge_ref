@@ -1,0 +1,96 @@
+# SPONGE REFERENCE (compact; status as of 2026-12-19)
+
+Sources: status note (Dec 19), growth plan doc (Dec 13 version, https://claude.ai/artifact/AaVy6FnJFm9DHpyceVs3XE), Thousand Brains evidence review (unverified, written from memory, no sources opened).
+If this file conflicts with a newer status note from Alexis, the note wins.
+
+## 1. Status (Dec 19, 2026)
+- Plain LoRA on frozen Qwen3-1.7B learns verified practice in the clean arena: +41pp LEARN, +23pp HOLD.
+- Memory retrieval and rules gave no gain at 1.7B.
+- Ladder: L0 met. L1 frozen. L2/L3 tested, no gain. L4 (plain LoRA + 5-10% replay) passes.
+- Open risk: real-code retention (mostly format drift, wide CIs).
+- Running at the lead: mitigation run (anchors only, random_10, seed 42), then real-code eval v2 with net-split audit.
+- Pending approval: L5 (learning-progress scheduler) spec and cost estimate.
+- Queued, GPU only after the mitigation run closes:
+  - forward-transfer test (does A+B help C?)
+  - E1 probes of program state in frozen Qwen
+  - E2 trace-prediction LoRA vs output-only (after L5 approval)
+- L6 growth only after L4/L5 and E1/E2/forward-transfer results. Entry gate: a column or pool beating the plain adapter.
+- Plan doc has 10 suggestions awaiting Alexis's accept/reject.
+
+## 2. Rules
+- Local RTX 3070 only. One GPU job at a time.
+- New files only. Base SHA checked.
+- Free agents first.
+- Hard stop on two failures.
+- Only verified behaviour becomes training data. Explanations never train.
+
+## 3. Growth plan essentials (Dec 13 doc)
+- Goal: curiosity-driven agent around frozen Qwen3-1.7B. Teacher is Qwen3-8B, phased out. Success = new skills appear, old ones hold, cost per skill falls.
+- Phase A: predict-then-run idle loop.
+  - Surprise = per-token NLL of real output. Learning progress = falling surprise over a rolling window.
+  - Noise filter: run twice in fresh processes, discard mismatches. Seed or ban random/time/uuid/id()/hash.
+  - Variant gate: 3 variants, must predict >=2.
+- Phase B: Sleep with interleaved replay (~3 new : 1 old). Probes before and after. Roll back on regression.
+- Phase C: column pool (4-8, top-2 routing, log all scores), prune, grow only when surprise stays high.
+- Phase D: 2-zone cortex (bridge 2048->512, shared bus). Executive column first. Gate tanh(alpha), alpha init 0, W_out random.
+- Phase E: external workspace, longer attention, handover from Qwen. Realistic only for Python.
+- Go/no-go: each phase has an exit criterion. Do not scale a failing stage.
+- Risks: fake aha, noisy-TV, curiosity collapse, recall-not-learning, gaming tests, router collapse, forgetting, teacher dependence, base ceiling.
+
+## 4. Thousand Brains review: what is established
+- Modelled by Numenta (synthetic, small, 2-D, movement supplied):
+  - features bound to locations in an object-centred frame
+  - path integration (Lewis 2019)
+  - hypothesis narrowing for recognition
+  - column voting (2017)
+  - new object = random location code
+- Needs an explicit learn/infer mode switch. Autonomous novelty detection is not shown. [verify]
+- Location signal was assumed in 2017 and computed only in Lewis 2019.
+- Well supported:
+  - grid cells in MEC
+  - place-cell remapping
+  - NMDA spikes
+  - hexadirectional fMRI in non-spatial tasks. These are macroscopic signals and the analysis is contested.
+- Speculative:
+  - grid cells in every neocortical column (L6)
+  - displacement cells
+  - "all knowledge is reference frames"
+  - "thinking = movement"
+  - 150,000-column voting
+- No independent benchmark shows HTM or grid codes beating standard methods on language or code.
+- Most transferable idea: TEM-style factorisation. Structure (program state = location) is separate from content (tokens). Also scratchpads and execution traces, successor representation, and clone-structured graphs (same line, different state).
+
+## 5. Experiments proposed (E1-E6, ordered by cost)
+- E1 Probes (~1 day). Linear probes on frozen Qwen3-1.7B hidden states at line-end tokens for line, loop counter and variable values.
+  - Controls: random-init model, shuffled labels, Hewitt-Liang selectivity.
+  - Report cross-condition generalisation (train on one function family, test on another; Bernardi 2020).
+  - Expected: partial decodability, degrading with loop depth and trace length.
+- E2 Trace-prediction LoRA vs output-only LoRA (core test). Same token budget and programs.
+  - Evaluate: same-template held-out, longer loops, novel compositions.
+  - Controls: token-matched padding trace, shuffled/misaligned trace.
+  - Check both with-trace and trace-free inference.
+  - Failure modes: format copying, error accumulation, gains vanish without trace.
+- E3 Auxiliary latent-state head (line ID + hashed variable state). Control: random fixed code head. Measure behaviour, not probe accuracy.
+- E4 Landmark familiarity routing (AST node types, API calls, state-transition signatures; kNN distance or surprise).
+  - Controls: random routing, single adapter + replay, oracle router.
+  - Metrics: backward transfer, forward transfer, novelty AUROC.
+- E5 Graph concept memory (HippoRAG-style PPR) vs flat retrieval. Control: random-edge graph. Expect modest gain, mainly on multi-hop. Note flat memory already gave no gain at 1.7B.
+- E6 Clone-structured graph (CSCG) over traces. Diagnostic and curiosity signal for the scheduler.
+- General: >=3 seeds, matched budgets, structural held-out splits, forgetting measured after each skill, pre-registered metrics.
+
+Candidate "location" definitions (cheap to ambitious):
+1. Execution state per line (sys.settrace; labels are free).
+2. AST path.
+3. Abstract state-machine state.
+4. Concept position.
+
+## 6. To verify before relying on (all marked [unverified] in the review)
+- Simulation sizes and capacities in Hawkins 2016, 2017, Lewis 2019.
+- Iyer 2022 accuracies (permuted MNIST ~100 tasks, Meta-World MT10).
+- Monty / Leadholm 2025 benchmark numbers and arXiv ID.
+- Scratchpad, TRACED, SemCoder and CWM gains.
+- Long & Zhang 2021 citation.
+- DOIs for Bao 2019, Park 2021, Nau 2018, El-Gaby 2024.
+- Whether the 2019 framework paper (Front. Neural Circuits 12:121, doi 10.3389/fncir.2018.00121) has any simulations.
+- Note: Frontiers papers are open access on PMC. Only PubMed abstracts have been checked so far.
+- Caution from the plan: 1.7B + LoRA results may not match the 6.7B/32B results in the literature.
